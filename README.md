@@ -30,7 +30,7 @@ The app is hosted on a dokku-managed droplet on Digital Ocean.
 |---|---|
 | Host | `droplet.mokolabs.com` (Digital Ocean) |
 | OS | Ubuntu 20.04 LTS |
-| Dokku | 0.24.8, Docker 19.03 |
+| Dokku | 0.24.8, Docker 20.10.24, containerd 1.6.33 |
 | App name | `merbcamp` |
 | Domains | `merbcamp.com`, `www.merbcamp.com`, `merbcamp.droplet.mokolabs.com` |
 | Proxy | nginx, `http:80:5000` and `https:443:5000` |
@@ -53,6 +53,20 @@ need to run several commands, open one root shell and run them there.
 Dokku builds the app from the `Dockerfile`, using the official
 `ruby:4.0.10-slim` image. The droplet's herokuish builder only supports the
 heroku-18 stack, which doesn't have Ruby 4, so herokuish isn't used for this app.
+
+Ruby 4 images need Docker 20.10.10 or newer. On older Docker, the default
+seccomp filter blocks system calls that current glibc and musl rely on: builds
+fail at the first `apt-get` and Ruby can't start threads. In December 2026,
+the droplet's Docker was upgraded from 19.03.13 to 20.10.24 for this reason.
+
+`docker-ce`, `docker-ce-cli` and `containerd.io` are held with `apt-mark hold`.
+Docker 23 and newer build with BuildKit by default, which dokku 0.24 wasn't
+built for. Upgrade dokku before upgrading Docker past 20.10
+(`apt-mark unhold docker-ce docker-ce-cli containerd.io` to release them).
+
+Restarting Docker restarts every app on the droplet. Apps that exit cleanly
+(like `default`) don't come back by themselves, so check `docker ps` afterwards
+and run `dokku ps:start <app>` for any that are missing.
 
 The container listens on port 5000, which matches the proxy's port map, so
 nginx and the TLS certificates don't need any changes. If a build or start
