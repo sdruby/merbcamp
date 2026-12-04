@@ -51,8 +51,9 @@ need to run several commands, open one root shell and run them there.
 ### How the app is built
 
 Dokku builds the app from the `Dockerfile`, using the official
-`ruby:4.0.10-slim` image. The droplet's herokuish builder only supports the
-heroku-18 stack, which doesn't have Ruby 4, so herokuish isn't used for this app.
+`ruby:4.0.10-slim` image. The herokuish builder in dokku 0.24.8 only supports the
+heroku-18 stack, which doesn't have Ruby 4, so every app on the droplet now
+builds from its own Dockerfile and the herokuish image has been removed.
 
 Ruby 4 images need Docker 20.10.10 or newer. On older Docker, the default
 seccomp filter blocks system calls that current glibc and musl rely on: builds
