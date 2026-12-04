@@ -74,7 +74,7 @@ fails, dokku keeps the running container serving traffic.
 
 The droplet only has 1 GB of RAM, shared by every app on it. The `Dockerfile`
 sets `MALLOC_ARENA_MAX=2`, which stops glibc from giving each Puma thread its
-own memory pool and keeps the container at about 50–60 MB.
+own memory pool and keeps the container at about 40–50 MB.
 
 When you upgrade Ruby, update all three of these together:
 
