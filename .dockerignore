@@ -1,0 +1,10 @@
+.git
+.gitignore
+.vscode
+.DS_Store
+**/.DS_Store
+.bundle
+Dockerfile
+.dockerignore
+README.md
+SERVICES.yml

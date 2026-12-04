@@ -8,18 +8,77 @@ Merbcamp
 2. `git clone git@github.com:sdruby/merbcamp.git merbcamp`
 
 ### Configure the app and bundle install
-1. Switch to Ruby 2.7.7 with the Ruby version manager of your choice (this
+1. Switch to Ruby 4.0.10 with the Ruby version manager of your choice (this
 should happen automatically from the `.ruby-version` file)
 2. `bundle install`
 
 ### Launch the app
 1. Run `bundle exec foreman start` to launch the app.
 
+You don't need Docker to run the app locally. The `Dockerfile` is only used
+when the app is built on the droplet.
+
 ## Deploy the app
 The app is hosted on a dokku-managed droplet on Digital Ocean.
 
 1. `git remote add droplet dokku@droplet.mokolabs.com:merbcamp` to add droplet remote
 2. `git push droplet main` to deploy the changes
+
+### The droplet
+
+| | |
+|---|---|
+| Host | `droplet.mokolabs.com` (Digital Ocean) |
+| OS | Ubuntu 20.04 LTS |
+| Dokku | 0.24.8, Docker 19.03 |
+| App name | `merbcamp` |
+| Domains | `merbcamp.com`, `www.merbcamp.com`, `merbcamp.droplet.mokolabs.com` |
+| Proxy | nginx, `http:80:5000` and `https:443:5000` |
+| TLS | Let's Encrypt, via the `dokku-letsencrypt` plugin (renews automatically) |
+| Other apps | `galacticaa`, `summerofrails`, `default` |
+
+Two ways to connect:
+
+- `ssh dokku@droplet.mokolabs.com <command>` runs a single dokku command
+  (e.g. `ssh dokku@droplet.mokolabs.com ps:report merbcamp`). This is what
+  `git push droplet` uses.
+- `ssh root@droplet.mokolabs.com` (the `droplet` alias) opens a root shell, where
+  you can run `dokku <command>` directly.
+
+Too many SSH connections in a short time get refused for a minute or so. If you
+need to run several commands, open one root shell and run them there.
+
+### How the app is built
+
+Dokku builds the app from the `Dockerfile`, using the official
+`ruby:4.0.10-slim` image. The droplet's herokuish builder only supports the
+heroku-18 stack, which doesn't have Ruby 4, so herokuish isn't used for this app.
+
+The container listens on port 5000, which matches the proxy's port map, so
+nginx and the TLS certificates don't need any changes. If a build or start
+fails, dokku keeps the running container serving traffic.
+
+The droplet only has 1 GB of RAM, shared by every app on it. The `Dockerfile`
+sets `MALLOC_ARENA_MAX=2`, which stops glibc from giving each Puma thread its
+own memory pool and keeps the container at about 50–60 MB.
+
+When you upgrade Ruby, update all three of these together:
+
+1. `.ruby-version`
+2. The `ruby` line in the `Gemfile`
+3. Both `FROM` lines in the `Dockerfile`
+
+Then run `bundle install` locally and commit the new `Gemfile.lock`. If the
+versions don't match, Bundler stops the build.
+
+### Useful commands
+
+- `ssh dokku@droplet.mokolabs.com logs merbcamp -t` tails the app's logs
+- `ssh dokku@droplet.mokolabs.com ps:restart merbcamp` restarts the app
+- `ssh dokku@droplet.mokolabs.com ps:report merbcamp` shows container status
+- `ssh dokku@droplet.mokolabs.com letsencrypt:list` shows certificate expiry dates
+
+To roll back, push the previous commit (`git push droplet <sha>:main --force`).
 
 ### Gotchas
 

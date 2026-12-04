@@ -1,6 +1,10 @@
 source 'https://rubygems.org'
-ruby '2.7.7'
 
-gem 'foreman'
+ruby '4.0.10'
+
+gem 'puma'
 gem 'sinatra'
-gem 'rack-rewrite'
+
+group :development do
+  gem 'foreman'
+end
